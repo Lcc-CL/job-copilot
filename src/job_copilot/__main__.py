@@ -65,8 +65,6 @@ def cmd_status() -> None:
     from . import db
     stats = db.job_stats(db.connect())
     print(f"✓ 职位库: {stats['total']} 条 / {stats['companies']} 家公司 {stats['by_platform']}")
-    print("\n当前进度: P1 完成；P2 首批分组对照投递已发出（见 data/exports/投递追踪-*.csv）；"
-          "P3 stats 已上线，反馈回填后重跑出竞争力结论。")
 
 
 def cmd_collect(args) -> None:

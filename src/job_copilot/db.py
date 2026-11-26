@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from contextlib import closing
 from datetime import datetime, date
 from pathlib import Path
 from typing import Optional
@@ -19,8 +20,13 @@ DB_PATH = DATA_DIR / "jobcopilot.db"
 def connect(path: Path = DB_PATH) -> sqlite3.Connection:
     """Open SQLite; new files are initialized from SQLAlchemy ORM metadata."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    is_new = not path.exists() or path.stat().st_size == 0
-    if is_new:
+    had_content = path.exists() and path.stat().st_size > 0
+    with closing(sqlite3.connect(path)) as probe:
+        jobs_table = probe.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'jobs'"
+        ).fetchone()
+
+    if jobs_table is None:
         from sqlalchemy import create_engine
         from .database import init_db
 
@@ -29,7 +35,7 @@ def connect(path: Path = DB_PATH) -> sqlite3.Connection:
             connect_args={"check_same_thread": False},
         )
         try:
-            init_db(engine=engine, create_backup=False)
+            init_db(engine=engine, create_backup=had_content)
         finally:
             engine.dispose()
 
